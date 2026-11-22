@@ -70,7 +70,7 @@
   },
   "peerDependencies": {
     "@jankrajewskiit/i18n": "^3.31.0",
-    "@jankrajewskiit/ui": "^3.31.0",
+    "@jankrajewskiit/ui": "^3.31.1",
     "@solidjs/web": "^2",
     "lightweight-charts": "^5",
     "solid-js": "^2"
@@ -84,7 +84,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@jankrajewskiit/configs": "^3.31.0",
     "@jankrajewskiit/i18n": "^3.31.0",
-    "@jankrajewskiit/ui": "^3.31.0",
+    "@jankrajewskiit/ui": "^3.31.1",
     "@size-limit/file": "^14.3.0",
     "@solidjs/web": "^2.0.3",
     "@types/node": "^26.6.6",

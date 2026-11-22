@@ -1,4 +1,4 @@
-import { Button, reportAsyncError, Text } from '@jankrajewskiit/ui/bare';
+import { Button, downloadBlob, reportAsyncError, Text } from '@jankrajewskiit/ui/bare';
 import { createSignal, onCleanup, Show } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
@@ -37,17 +37,10 @@ export const GridViewSettings = <T extends object>(props: GridViewSettingsProps<
     if (json !== undefined && isCurrent()) props.grid.view.importSettings(json);
   };
   const exportFile = () => {
-    let url: string | undefined;
     try {
-      url = URL.createObjectURL(new Blob([props.grid.view.exportSettings()], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'grid-view.json';
-      link.click();
+      downloadBlob(new Blob([props.grid.view.exportSettings()], { type: 'application/json' }), 'grid-view.json');
     } catch (cause) {
       props.grid.view.reportError(cause);
-    } finally {
-      if (url) URL.revokeObjectURL(url);
     }
   };
   return (
