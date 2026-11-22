@@ -1,9 +1,10 @@
 import { useI18n } from '@jankrajewskiit/i18n';
 import { Badge, Button, EmptyState } from '@jankrajewskiit/ui/bare';
 import { createControllable, cx } from '@jankrajewskiit/ui/common';
-import { createEffect, createMemo, createSignal, mergeProps, on, onCleanup, onMount, Show, splitProps } from 'solid-js';
+import { createEffect, createMemo, createSignal, omit, Show } from 'solid-js';
 
 import { useTranslate } from '../i18n/useTranslate';
+import { withDefaults } from '../withDefaults';
 import { createTradingSnapshot } from './tradingSnapshot';
 import type {
   TradingChartEngine,
@@ -26,7 +27,7 @@ const STATUS_KEYS = {
 } as const;
 
 export const TradingViewChart = (props: TradingViewChartProps) => {
-  const p = mergeProps(
+  const local = withDefaults(
     {
       height: DEFAULT_TRADING_HEIGHT,
       status: 'idle',
@@ -35,7 +36,8 @@ export const TradingViewChart = (props: TradingViewChartProps) => {
     } satisfies Partial<TradingViewChartProps>,
     props,
   );
-  const [local, rest] = splitProps(p, [
+  const rest = omit(
+    local,
     'symbol',
     'data',
     'createEngine',
@@ -57,14 +59,14 @@ export const TradingViewChart = (props: TradingViewChartProps) => {
     'stale',
     'class',
     'style',
-  ]);
+  );
   const translate = useTranslate();
   const i18n = useI18n();
   const [engine, setEngine] = createSignal<TradingChartEngine>();
   const [hovered, setHovered] = createSignal<TradingViewChartPoint>();
   const [error, setError] = createSignal<Error>();
   const [revision, setRevision] = createSignal(0);
-  let element: HTMLDivElement | undefined;
+  const [element, setElement] = createSignal<HTMLDivElement>();
   let errorRevision = 0;
   const [indicators, setIndicators] = createControllable({
     value: () => local.indicators,
@@ -110,46 +112,47 @@ export const TradingViewChart = (props: TradingViewChartProps) => {
     setError(failure);
     local.onError?.(failure);
   };
-  createEffect(() => {
-    const failure = snapshot().error;
-    if (failure) local.onError?.(failure);
-  });
-  onMount(() => {
-    createEffect(
-      on(
-        () => [revision(), local.symbol, local.interval, local.createEngine] as const,
-        ([, , , createEngine]) => {
-          if (!element) return;
-          setError(undefined);
-          let next: TradingChartEngine | undefined;
-          let live = true;
-          onCleanup(() => {
-            live = false;
-            setEngine(undefined);
-            setHovered(undefined);
-            next?.dispose();
-          });
-          try {
-            next = createEngine({
-              element,
-              onPointChange: (point) => {
-                if (live) setHovered(point);
-              },
-              onError: (cause) => {
-                if (live) reportError(cause);
-              },
-            });
-          } catch (cause) {
-            reportError(cause);
-            return;
-          }
-          setEngine(next);
-        },
-      ),
-    );
-    createEffect(() => {
-      const current = engine();
-      const value = snapshot().value;
+  createEffect(
+    () => {
+      const failure = snapshot().error;
+      return failure ? { failure, onError: local.onError } : undefined;
+    },
+    (result) => result?.onError?.(result.failure),
+  );
+  createEffect(
+    () => [element(), revision(), local.symbol, local.interval, local.createEngine] as const,
+    ([host, , , , createEngine]) => {
+      if (!host) return;
+      setError(undefined);
+      let next: TradingChartEngine;
+      let live = true;
+      try {
+        next = createEngine({
+          element: host,
+          onPointChange: (point) => {
+            if (live) setHovered(point);
+          },
+          onError: (cause) => {
+            if (live) reportError(cause);
+          },
+        });
+      } catch (cause) {
+        live = false;
+        reportError(cause);
+        return;
+      }
+      setEngine(next);
+      return () => {
+        live = false;
+        setEngine(undefined);
+        setHovered(undefined);
+        next.dispose();
+      };
+    },
+  );
+  createEffect(
+    () => [engine(), snapshot().value] as const,
+    ([current, value]) => {
       if (!current || !value) return;
       const before = errorRevision;
       try {
@@ -159,8 +162,8 @@ export const TradingViewChart = (props: TradingViewChartProps) => {
         return;
       }
       if (before === errorRevision) setError(undefined);
-    });
-  });
+    },
+  );
   const retry = () => {
     setRevision((value) => value + 1);
     local.onRetry?.();
@@ -209,9 +212,7 @@ export const TradingViewChart = (props: TradingViewChartProps) => {
         }}
       >
         <div
-          ref={(node) => {
-            element = node;
-          }}
+          ref={setElement}
           class={styles.canvas}
           role="img"
           aria-label={translate('velvetData.trading.chartLabel', { symbol: local.symbol })}

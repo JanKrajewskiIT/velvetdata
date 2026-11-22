@@ -1,5 +1,6 @@
 import { cellText, clamp, reportAsyncError, type RowKey, rowValue } from '@jankrajewskiit/ui/common';
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
 import type { GridActiveCell } from './createGridActiveCell';
 import type { GridExpansion } from './createGridExpansion';

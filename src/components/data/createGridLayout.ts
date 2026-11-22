@@ -1,4 +1,5 @@
-import { type Accessor, createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo } from 'solid-js';
 
 import type { GridColumn } from './dataGridTypes';
 import { CHECK_WIDTH, DEFAULT_COLUMN_WIDTH, ROW_NUMBER_WIDTH } from './gridColumns';

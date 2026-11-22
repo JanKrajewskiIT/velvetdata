@@ -1,5 +1,6 @@
 import { createOperation, reportAsyncError } from '@jankrajewskiit/ui/common';
-import { type Accessor, createEffect, createSignal, type JSX, on, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createEffect, createSignal, onCleanup } from 'solid-js';
 
 import type { VirtualListConfig } from './virtualListTypes';
 
@@ -45,58 +46,52 @@ export const createVirtualScroll = <T>(p: VirtualListConfig<T>, viewport: Access
   };
 
   createEffect(
-    on(
-      () => p.items.length,
-      () => {
-        endReported = false;
-        setFailed(false);
-      },
-      { defer: true },
-    ),
+    () => p.items.length,
+    () => {
+      endReported = false;
+      setFailed(false);
+    },
+    { defer: true },
   );
   createEffect(
-    on(
-      () => p.dataKey,
-      () => {
-        controller?.abort();
-        operation.invalidate();
-        endReported = false;
-        setFailed(false);
-        setScrollTop(0);
-        const element = viewport();
-        if (element) element.scrollTop = 0;
-      },
-      { defer: true },
-    ),
+    () => p.dataKey,
+    () => {
+      controller?.abort();
+      operation.invalidate();
+      endReported = false;
+      setFailed(false);
+      setScrollTop(0);
+      const element = viewport();
+      if (element) element.scrollTop = 0;
+    },
+    { defer: true },
   );
   const schedule = () => {
     void check().catch(reportAsyncError);
   };
   createEffect(
-    on(
-      () =>
-        [
-          viewport(),
-          p.items.length,
-          p.loading,
-          p.hasMore,
-          p.error,
-          p.height,
-          p.dataKey,
-          revision(),
-          operation.busy(),
-        ] as const,
-      ([element]) => {
-        if (!element) return;
-        const frame = requestAnimationFrame(schedule);
-        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
-        observer?.observe(element);
-        onCleanup(() => {
-          cancelAnimationFrame(frame);
-          observer?.disconnect();
-        });
-      },
-    ),
+    () =>
+      [
+        viewport(),
+        p.items.length,
+        p.loading,
+        p.hasMore,
+        p.error,
+        p.height,
+        p.dataKey,
+        revision(),
+        operation.busy(),
+      ] as const,
+    ([element]) => {
+      if (!element) return;
+      const frame = requestAnimationFrame(schedule);
+      const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
+      observer?.observe(element);
+      return () => {
+        cancelAnimationFrame(frame);
+        observer?.disconnect();
+      };
+    },
   );
 
   const onScroll: JSX.EventHandler<HTMLDivElement, Event> = (e) => {

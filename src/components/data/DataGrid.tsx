@@ -1,8 +1,10 @@
 import { Button, Text } from '@jankrajewskiit/ui/bare';
 import { createRowIdentity, cx, type RowKey } from '@jankrajewskiit/ui/common';
-import { createEffect, createMemo, createSignal, type JSX, mergeProps, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
+import { withDefaults } from '../../withDefaults';
 import { createGridActiveCell } from './createGridActiveCell';
 import { createGridExpansion } from './createGridExpansion';
 import { createGridKeyboard } from './createGridKeyboard';
@@ -31,7 +33,7 @@ import { GridToolbar } from './GridToolbar';
  * Use Table for simple read-only lists.
  */
 export const DataGrid = <T extends object>(props: DataGridProps<T>): JSX.Element => {
-  const p = mergeProps(
+  const p = withDefaults(
     {
       rowKey: 'id',
       height: DEFAULT_GRID_HEIGHT,
@@ -125,24 +127,25 @@ export const DataGrid = <T extends object>(props: DataGridProps<T>): JSX.Element
     hasDetail: () => !!p.renderDetail,
   });
   const grid: DataGridController<T> = { config: p, view, selection, layout, active, expansion, keyOf, window, rowKeys };
-  createEffect(() => {
-    layout.template();
-    const element = gridElement();
-    if (!element) return;
-    const update = () => {
-      const currentElement = gridElement();
-      if (!currentElement) return;
-      setScrolled(currentElement.scrollLeft > 2);
-      setScrolledRight(currentElement.scrollWidth - currentElement.clientWidth - currentElement.scrollLeft > 2);
-    };
-    const frame = requestAnimationFrame(update);
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
-    observer?.observe(element);
-    onCleanup(() => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-    });
-  });
+  createEffect(
+    () => [gridElement(), layout.template()] as const,
+    ([element]) => {
+      if (!element) return;
+      const update = () => {
+        const currentElement = gridElement();
+        if (!currentElement) return;
+        setScrolled(currentElement.scrollLeft > 2);
+        setScrolledRight(currentElement.scrollWidth - currentElement.clientWidth - currentElement.scrollLeft > 2);
+      };
+      const frame = requestAnimationFrame(update);
+      const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+      observer?.observe(element);
+      return () => {
+        cancelAnimationFrame(frame);
+        observer?.disconnect();
+      };
+    },
+  );
 
   return (
     <div class={cx(styles.root, p.class)}>
@@ -176,8 +179,8 @@ export const DataGrid = <T extends object>(props: DataGridProps<T>): JSX.Element
         aria-label={p.label ?? translate('velvetData.dataGrid.label')}
         aria-rowcount={window.rowCount()}
         aria-colcount={view.cols().length + (p.selectable ? 1 : 0)}
-        aria-multiselectable={p.selectable || undefined}
-        aria-busy={p.loading || undefined}
+        aria-multiselectable={p.selectable ? 'true' : undefined}
+        aria-busy={p.loading ? 'true' : undefined}
         class={styles.viewport}
         data-scrolled-start={scrolled() || undefined}
         data-scrolled-end={scrolledRight() || undefined}

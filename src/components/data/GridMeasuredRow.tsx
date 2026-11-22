@@ -1,5 +1,5 @@
 import type { RowKey } from '@jankrajewskiit/ui/common';
-import { createEffect, on, onCleanup, onMount } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 
 import type { DataGridController } from './dataGridController';
 import styles from './GridMeasuredRow.module.css';
@@ -15,29 +15,27 @@ export interface GridMeasuredRowProps<T extends object> {
 export const GridMeasuredRow = <T extends object>(props: GridMeasuredRowProps<T>) => {
   let element!: HTMLDivElement;
   const measure = () => props.grid.window.measure(props.recordKey, element.getBoundingClientRect().height);
-  onMount(() => {
+  onSettled(() => {
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    onCleanup(() => observer.disconnect());
+    return () => observer.disconnect();
   });
   createEffect(
-    on(
-      () => [
-        props.grid.expansion.open(),
-        props.grid.layout.template(),
-        props.grid.config.measurementKey,
-        props.grid.config.dataKey,
-        props.grid.config.rowHeight,
-        props.row,
-      ],
-      () => {
-        queueMicrotask(() => {
-          if (element.isConnected) measure();
-        });
-      },
-    ),
+    () => [
+      props.grid.expansion.open(),
+      props.grid.layout.template(),
+      props.grid.config.measurementKey,
+      props.grid.config.dataKey,
+      props.grid.config.rowHeight,
+      props.row,
+    ],
+    () => {
+      queueMicrotask(() => {
+        if (element.isConnected) measure();
+      });
+    },
   );
   return (
     <div

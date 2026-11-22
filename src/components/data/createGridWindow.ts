@@ -56,15 +56,17 @@ export const createGridWindow = <T extends object>(options: GridWindowOptions<T>
     setHeight(element.clientHeight);
     setHeader(element.querySelector<HTMLElement>('[data-grid-header]')?.offsetHeight ?? rowHeight());
   };
-  createEffect(() => {
-    const element = options.viewport();
-    if (!element) return;
-    update();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    onCleanup(() => observer.disconnect());
-  });
+  createEffect(
+    () => [options.viewport(), options.config().rowHeight] as const,
+    ([element]) => {
+      if (!element) return;
+      update();
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(update);
+      observer.observe(element);
+      return () => observer.disconnect();
+    },
+  );
   const positions = createMemo(() => {
     const currentContext = context();
     const records = options.records();
@@ -81,11 +83,13 @@ export const createGridWindow = <T extends object>(options: GridWindowOptions<T>
     });
     return createGridHeightIndex(keys, sizes, expanded);
   });
-  createEffect(() => {
-    const keys = new Set(options.keys.keys());
-    for (const key of measured.keys()) if (!keys.has(key)) measured.delete(key);
-    for (const key of queued.keys()) if (!keys.has(key)) queued.delete(key);
-  });
+  createEffect(
+    () => new Set(options.keys.keys()),
+    (keys) => {
+      for (const key of measured.keys()) if (!keys.has(key)) measured.delete(key);
+      for (const key of queued.keys()) if (!keys.has(key)) queued.delete(key);
+    },
+  );
   const range = createMemo(() => {
     revision();
     const index = positions();

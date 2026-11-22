@@ -67,27 +67,32 @@ export const createGridActiveCell = <T extends object>(options: GridActiveCellOp
   };
   const cell = createMemo(() => locate(target()) ?? { row: 0, col: 0 });
   const edit = createMemo(() => locate(editing()));
-  createEffect(() => {
-    const identity = editing();
-    if (
-      identity &&
-      (!options.canEdit() || !edit() || !options.cols()[columnsByKey().get(identity.column) ?? -1]?.editable)
-    ) {
+  createEffect(
+    () => {
+      const identity = editing();
+      return (
+        !!identity &&
+        (!options.canEdit() || !edit() || !options.cols()[columnsByKey().get(identity.column) ?? -1]?.editable)
+      );
+    },
+    (invalid) => {
+      if (invalid) {
+        operation.invalidate();
+        setEditing(undefined);
+        setError(undefined);
+      }
+    },
+  );
+  createEffect(
+    options.dataKey,
+    () => {
       operation.invalidate();
       setEditing(undefined);
       setError(undefined);
-    }
-  });
-  let dataKey = options.dataKey();
-  createEffect(() => {
-    const next = options.dataKey();
-    if (next === dataKey) return;
-    dataKey = next;
-    operation.invalidate();
-    setEditing(undefined);
-    setError(undefined);
-    setTarget(undefined);
-  });
+      setTarget(undefined);
+    },
+    { defer: true },
+  );
   const identify = (row: number, col: number): CellIdentity | undefined => {
     const record = options.view()[row];
     const column = options.cols()[col];

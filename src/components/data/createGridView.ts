@@ -54,16 +54,15 @@ export const createGridView = <T extends object>(config: Accessor<DataGridProps<
   const isDefault = () => sameGridView(state(), initial());
   const search = createMemo(() => state().search);
   const query = createMemo(() => state().query);
-  const sort = createMemo(() => state().sort, undefined, {
+  const sort = createMemo(() => state().sort, {
     equals: (previous, next) => previous?.key === next?.key && previous?.dir === next?.dir,
   });
-  const columnState = createMemo(() => state().columns, undefined, { equals: sameColumnState });
+  const columnState = createMemo(() => state().columns, { equals: sameColumnState });
   const widths = createMemo(
     () =>
       Object.fromEntries(
         config().columns.map((column) => [column.key, gridColumnWidth(column, state().widths[column.key])]),
       ),
-    undefined,
     {
       equals: (previous, next) =>
         Object.keys(previous).length === Object.keys(next).length &&
@@ -78,7 +77,9 @@ export const createGridView = <T extends object>(config: Accessor<DataGridProps<
   };
   const replace = (next: Partial<GridViewState>) => {
     setError(undefined);
-    setRaw(normalize(next));
+    const normalized = normalize(next);
+    setRaw(normalized);
+    return normalized;
   };
   const update = (next: Partial<GridViewState>) => replace({ ...state(), ...next });
   const cols = createMemo(() => applyColumns(config().columns, columnState()));
@@ -163,7 +164,9 @@ export const createGridView = <T extends object>(config: Accessor<DataGridProps<
     },
     initial,
     isDefault,
-    reset: () => replace(defaults),
+    reset: () => {
+      replace(defaults);
+    },
     importSettings: (json) => {
       let next: GridViewState;
       try {

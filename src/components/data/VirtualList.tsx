@@ -1,8 +1,10 @@
 import { Button, EmptyText, Spinner, Text } from '@jankrajewskiit/ui/bare';
 import { cx, INTERACTIVE_SELECTOR } from '@jankrajewskiit/ui/common';
-import { createEffect, createMemo, createSignal, For, type JSX, mergeProps, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
+import { withDefaults } from '../../withDefaults';
 import { createVirtualKeyboard } from './createVirtualKeyboard';
 import { createVirtualRecord } from './createVirtualRecord';
 import { createVirtualRows, DEFAULT_ITEM_HEIGHT, DEFAULT_OVERSCAN } from './createVirtualRows';
@@ -23,7 +25,7 @@ const LOADING_ROW_HEIGHT = 44;
  * For tabular data with columns use VirtualTable.
  */
 export const VirtualList = <T,>(props: VirtualListProps<T>): JSX.Element => {
-  const p: VirtualListConfig<T> = mergeProps(
+  const p: VirtualListConfig<T> = withDefaults(
     {
       itemHeight: DEFAULT_ITEM_HEIGHT,
       height: DEFAULT_VIEWPORT_HEIGHT,
@@ -59,19 +61,20 @@ export const VirtualList = <T,>(props: VirtualListProps<T>): JSX.Element => {
     }),
   );
   let warned = false;
-  createEffect(() => {
-    visibleKeys();
-    const element = box();
-    if (!element || interaction() !== 'listbox' || warned) return;
-    const frame = requestAnimationFrame(() => {
-      const options = element.querySelectorAll('[role="option"]');
-      if ([...options].some((option) => option.querySelector(INTERACTIVE_SELECTOR))) {
-        warned = true;
-        console.warn('VirtualList: interactive item content requires interaction="grid" or "list".');
-      }
-    });
-    onCleanup(() => cancelAnimationFrame(frame));
-  });
+  createEffect(
+    () => [box(), interaction(), visibleKeys()] as const,
+    ([element, mode]) => {
+      if (!element || mode !== 'listbox' || warned) return;
+      const frame = requestAnimationFrame(() => {
+        const options = element.querySelectorAll('[role="option"]');
+        if ([...options].some((option) => option.querySelector(INTERACTIVE_SELECTOR))) {
+          warned = true;
+          console.warn('VirtualList: interactive item content requires interaction="grid" or "list".');
+        }
+      });
+      return () => cancelAnimationFrame(frame);
+    },
+  );
 
   return (
     <div class={cx(styles.root, p.class)} style={{ '--data-list-loading-height': `${LOADING_ROW_HEIGHT}px` }}>
@@ -81,11 +84,11 @@ export const VirtualList = <T,>(props: VirtualListProps<T>): JSX.Element => {
         style={{ height: `${height()}px` }}
         role={interaction()}
         aria-label={label()}
-        aria-multiselectable={interaction() === 'list' ? undefined : multiselectable()}
-        aria-busy={loading() || undefined}
+        aria-multiselectable={interaction() !== 'list' && multiselectable() ? 'true' : undefined}
+        aria-busy={loading() ? 'true' : undefined}
         aria-rowcount={interaction() === 'grid' ? count() : undefined}
         aria-colcount={interaction() === 'grid' ? 1 : undefined}
-        tabIndex={focus() < 0 ? 0 : -1}
+        tabindex={focus() < 0 ? 0 : -1}
         onScroll={onScroll}
         onKeyDown={onKey}
         onFocusIn={(event) => {
@@ -122,11 +125,13 @@ export const VirtualList = <T,>(props: VirtualListProps<T>): JSX.Element => {
                   <div
                     data-vi={i()}
                     role={interaction() === 'grid' ? 'row' : interaction() === 'listbox' ? 'option' : 'listitem'}
-                    aria-selected={p.selectable && interaction() !== 'list' ? selected() : undefined}
+                    aria-selected={
+                      p.selectable && interaction() !== 'list' ? (selected() ? 'true' : 'false') : undefined
+                    }
                     aria-setsize={interaction() === 'grid' ? undefined : count()}
                     aria-posinset={interaction() === 'grid' ? undefined : i() + 1}
                     aria-rowindex={interaction() === 'grid' ? i() + 1 : undefined}
-                    tabIndex={i() === focus() ? 0 : -1}
+                    tabindex={i() === focus() ? 0 : -1}
                     class={styles.item}
                     data-divided={p.divided || undefined}
                     data-selected={selected() || undefined}

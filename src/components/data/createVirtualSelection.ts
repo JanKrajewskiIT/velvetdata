@@ -1,5 +1,5 @@
 import { createControllable, createRowIdentity, type RowKey, rowValue, toggleKey } from '@jankrajewskiit/ui/common';
-import { createEffect, on } from 'solid-js';
+import { createEffect } from 'solid-js';
 
 import { createVirtualKeys } from './createVirtualKeys';
 import type { VirtualListConfig } from './virtualListTypes';
@@ -23,11 +23,11 @@ export const createVirtualSelection = <T>(p: VirtualListConfig<T>) => {
   const multiple = () =>
     p.selectionMode === 'multiple' || (p.selectionMode === undefined && Array.isArray(p.selected ?? p.defaultSelected));
   createEffect(
-    on(
-      () => p.dataKey,
-      () => setSelected([]),
-      { defer: true },
-    ),
+    () => p.dataKey,
+    () => {
+      setSelected([]);
+    },
+    { defer: true },
   );
   const keys = createVirtualKeys(
     () => p.items,

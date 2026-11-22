@@ -39,7 +39,7 @@ export const GridCellEditor = <T extends object>(props: GridCellEditorProps<T>) 
     cancel: () => props.grid.active.cancelEdit(props.rowIndex, props.colIndex),
   };
   return (
-    <div class={styles.root} aria-busy={props.grid.active.pending() || undefined}>
+    <div class={styles.root} aria-busy={props.grid.active.pending() ? 'true' : undefined}>
       <Show
         when={props.column.editor}
         keyed

@@ -44,7 +44,7 @@ export const TradingViewChartMetrics = (props: TradingViewChartMetricsProps) => 
             variant="caption"
             tone="secondary"
             tabular
-            dateTime={new Date(point().time * 1000).toISOString()}
+            datetime={new Date(point().time * 1000).toISOString()}
           >
             {time().format(point().time * 1000)}
           </Text>

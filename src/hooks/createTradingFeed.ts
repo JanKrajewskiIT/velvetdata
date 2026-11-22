@@ -1,4 +1,4 @@
-import { batch, createEffect, createSignal, getOwner, on, onCleanup, onMount } from 'solid-js';
+import { createEffect, createSignal, getOwner, onSettled } from 'solid-js';
 
 import { mergeTradingPoints } from '../charts/tradingData';
 import type { TradingFeedStatus, TradingViewChartPoint } from '../charts/tradingTypes';
@@ -30,86 +30,82 @@ export const createTradingFeed = (
   const staleAfterMs = options.staleAfterMs ?? DEFAULT_TRADING_STALE_AFTER_MS;
   if (!Number.isFinite(staleAfterMs) || staleAfterMs <= 0 || staleAfterMs > 2_147_483_647)
     throw new RangeError('staleAfterMs must be within the positive browser timer range.');
-  onMount(() => {
-    createEffect(() => {
-      const at = lastUpdated();
-      if (at === undefined) return;
-      const timer = setTimeout(() => setStale(true), Math.max(0, at + staleAfterMs - Date.now()));
-      onCleanup(() => clearTimeout(timer));
-    });
-    createEffect(
-      on(
-        () => {
-          const context = options.context();
-          return [context.symbol, context.interval, options.enabled?.() ?? true, revision()] as const;
-        },
-        ([symbol, interval, enabled]) => {
-          const context = { symbol, interval };
-          const controller = new AbortController();
-          let stop: (() => void) | undefined;
-          onCleanup(() => {
-            controller.abort();
-            stop?.();
-          });
-          batch(() => {
-            setData([]);
-            setError(undefined);
-            setLastUpdated(undefined);
-            setStale(false);
-            setStatus(enabled ? 'pending' : 'idle');
-          });
-          const fail = (cause: unknown) => {
-            if (controller.signal.aborted) return;
-            batch(() => {
-              setError(cause instanceof Error ? cause : new Error('Trading feed failed.', { cause }));
-              setStatus('error');
-            });
-          };
-          const ready = () => {
-            if (controller.signal.aborted) return;
-            batch(() => {
-              setError(undefined);
-              setStatus('live');
-            });
-          };
-          const receive = (points: readonly TradingViewChartPoint[]) => {
-            if (controller.signal.aborted) return false;
-            let next: readonly TradingViewChartPoint[];
-            try {
-              next = mergeTradingPoints(data(), points, maxPoints);
-            } catch (cause) {
-              fail(cause);
-              return false;
-            }
-            batch(() => {
-              setData(next);
-              setLastUpdated(Date.now());
-              setStale(false);
-              ready();
-            });
-            return true;
-          };
-          try {
-            if (!symbol || !interval) throw new Error('Trading feed symbol and interval must be nonempty.');
-            setData(mergeTradingPoints([], options.initialData?.(context) ?? [], maxPoints));
-            setStale(data().length > 0);
-            if (enabled)
-              stop = start({
-                context,
-                signal: controller.signal,
-                receive,
-                ready,
-                fail,
-                reconnecting: () => {
-                  if (!controller.signal.aborted) setStatus('reconnecting');
-                },
-              });
-          } catch (cause) {
-            fail(cause);
-          }
-        },
-      ),
-    );
+  const [mounted, setMounted] = createSignal(false);
+  onSettled(() => {
+    setMounted(true);
   });
+  createEffect(lastUpdated, (at) => {
+    if (at === undefined) return;
+    const timer = setTimeout(() => setStale(true), Math.max(0, at + staleAfterMs - Date.now()));
+    return () => clearTimeout(timer);
+  });
+  createEffect(
+    () => {
+      if (!mounted()) return;
+      const context = options.context();
+      return [context.symbol, context.interval, options.enabled?.() ?? true, revision()] as const;
+    },
+    (input) => {
+      if (!input) return;
+      const [symbol, interval, enabled] = input;
+      const context = { symbol, interval };
+      const controller = new AbortController();
+      let stop: (() => void) | undefined;
+      let current: readonly TradingViewChartPoint[] = [];
+      setData(current);
+      setError(undefined);
+      setLastUpdated(undefined);
+      setStale(false);
+      setStatus(enabled ? 'pending' : 'idle');
+
+      const fail = (cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(cause instanceof Error ? cause : new Error('Trading feed failed.', { cause }));
+        setStatus('error');
+      };
+      const ready = () => {
+        if (controller.signal.aborted) return;
+        setError(undefined);
+        setStatus('live');
+      };
+      const receive = (points: readonly TradingViewChartPoint[]) => {
+        if (controller.signal.aborted) return false;
+        try {
+          current = mergeTradingPoints(current, points, maxPoints);
+        } catch (cause) {
+          fail(cause);
+          return false;
+        }
+        setData(current);
+        setLastUpdated(Date.now());
+        setStale(false);
+        ready();
+        return true;
+      };
+      try {
+        if (!symbol || !interval) throw new Error('Trading feed symbol and interval must be nonempty.');
+        current = mergeTradingPoints([], options.initialData?.(context) ?? [], maxPoints);
+        setData(current);
+        setStale(current.length > 0);
+        if (enabled)
+          stop = start({
+            context,
+            signal: controller.signal,
+            receive,
+            ready,
+            fail,
+            reconnecting: () => {
+              if (!controller.signal.aborted) setStatus('reconnecting');
+            },
+          });
+      } catch (cause) {
+        fail(cause);
+      }
+      return () => {
+        controller.abort();
+        stop?.();
+      };
+    },
+  );
   return { data, status, error, lastUpdated, stale, restart: () => setRevision((value) => value + 1) };
 };

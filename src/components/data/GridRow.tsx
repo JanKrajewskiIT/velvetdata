@@ -28,8 +28,8 @@ export const GridRow = <T extends object>(props: GridRowProps<T>) => {
         role="row"
         onFocus={retainFocus}
         aria-rowindex={props.grid.window.rowIndex(props.index)}
-        aria-selected={props.grid.config.selectable ? isSelected() : undefined}
-        aria-expanded={props.grid.config.renderDetail ? isOpen() : undefined}
+        aria-selected={props.grid.config.selectable ? (isSelected() ? 'true' : 'false') : undefined}
+        aria-expanded={props.grid.config.renderDetail ? (isOpen() ? 'true' : 'false') : undefined}
         class={styles.row}
         data-current={props.grid.active.cell().row === props.index || undefined}
       >

@@ -1,6 +1,7 @@
 import { IconButton, Text } from '@jankrajewskiit/ui/bare';
 import { cellText, type RowKey, rowValue } from '@jankrajewskiit/ui/common';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
 import type { DataGridController } from './dataGridController';
@@ -37,8 +38,8 @@ export const GridCell = <T extends object>(props: GridCellProps<T>) => {
     <div
       role="gridcell"
       data-rc={`${props.rowIndex}-${props.colIndex}`}
-      tabIndex={active() && !editing() ? 0 : -1}
-      aria-readonly={!editable() || undefined}
+      tabindex={active() && !editing() ? 0 : -1}
+      aria-readonly={editable() ? undefined : 'true'}
       class={styles.root}
       data-active={active() || undefined}
       data-editing={editing() || undefined}
@@ -54,10 +55,10 @@ export const GridCell = <T extends object>(props: GridCellProps<T>) => {
         <IconButton
           size="xs"
           icon="chevron-right"
-          tabIndex={-1}
+          tabindex={-1}
           class={styles.expander}
           label={translate(props.open ? 'velvetData.dataGrid.collapseRow' : 'velvetData.dataGrid.expandRow')}
-          aria-expanded={props.open}
+          aria-expanded={props.open ? 'true' : 'false'}
           onClick={(e) => {
             e.stopPropagation();
             props.grid.expansion.toggleOpen(props.rowKey);

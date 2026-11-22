@@ -1,5 +1,6 @@
 import { clamp, createControllable } from '@jankrajewskiit/ui/common';
-import { type Accessor, createMemo, type JSX, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo, untrack } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
 import { columnCapabilities } from './columnCapabilities';

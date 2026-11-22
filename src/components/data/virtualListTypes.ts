@@ -1,5 +1,5 @@
 import type { RowKey } from '@jankrajewskiit/ui/common';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export interface VirtualListItemState {
   selected: boolean;

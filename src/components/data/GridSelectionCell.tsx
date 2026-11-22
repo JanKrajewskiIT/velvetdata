@@ -1,5 +1,5 @@
 import { Checkbox } from '@jankrajewskiit/ui/bare';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 import styles from './GridSelectionCell.module.css';
 
@@ -20,7 +20,7 @@ export const GridSelectionCell = (props: GridSelectionCellProps) => (
     style={props.style}
   >
     <Checkbox
-      tabIndex={props.header ? undefined : -1}
+      tabindex={props.header ? undefined : -1}
       aria-label={props.label}
       checked={props.checked}
       indeterminate={props.indeterminate}

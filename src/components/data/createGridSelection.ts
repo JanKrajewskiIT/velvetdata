@@ -1,5 +1,5 @@
 import { createControllable, type RowKey, toggleKey, toggleKeyScope } from '@jankrajewskiit/ui/common';
-import { type Accessor, createEffect, createMemo, on } from 'solid-js';
+import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 export interface GridSelectionOptions<T extends object> {
   selected: Accessor<RowKey[] | undefined>;
@@ -29,7 +29,13 @@ export const createGridSelection = <T extends object>(options: GridSelectionOpti
     defaultValue: options.defaultSelected ?? [],
     onChange: options.onChange,
   });
-  createEffect(on(options.dataKey, () => setSelection([]), { defer: true }));
+  createEffect(
+    options.dataKey,
+    () => {
+      setSelection([]);
+    },
+    { defer: true },
+  );
   const selectedSet = createMemo(() => new Set(selection()));
   const viewKeys = createMemo(() => options.view().map(options.keyOf));
   const allOn = () => options.view().length > 0 && viewKeys().every((k) => selectedSet().has(k));

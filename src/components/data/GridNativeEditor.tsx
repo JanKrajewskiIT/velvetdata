@@ -1,4 +1,5 @@
-import { createEffect, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, For, Show } from 'solid-js';
 
 import type { GridEditorContext } from './gridEditorTypes';
 import styles from './GridNativeEditor.module.css';
@@ -22,10 +23,13 @@ export const GridNativeEditor = <T extends object>(props: GridNativeEditorProps<
     control = element;
     focusOnMount(element);
   };
-  createEffect(() => {
-    if (props.context.pending || !props.context.error || !control) return;
-    if (control.ownerDocument.activeElement === control.ownerDocument.body) focusOnMount(control);
-  });
+  createEffect(
+    () => !props.context.pending && !!props.context.error,
+    (refocus) => {
+      if (!refocus || !control) return;
+      if (control.ownerDocument.activeElement === control.ownerDocument.body) focusOnMount(control);
+    },
+  );
   const onKeyDown: JSX.EventHandler<HTMLElement, KeyboardEvent> = (event) => {
     if (event.defaultPrevented) return;
     if (event.key === 'Enter' || event.key === 'Tab') {
@@ -45,7 +49,7 @@ export const GridNativeEditor = <T extends object>(props: GridNativeEditorProps<
       return props.label;
     },
     get 'aria-invalid'() {
-      return !!props.context.error || undefined;
+      return props.context.error ? 'true' : undefined;
     },
     get 'aria-describedby'() {
       return props.context.error ? props.context.errorId : undefined;
@@ -60,8 +64,8 @@ export const GridNativeEditor = <T extends object>(props: GridNativeEditorProps<
         <input
           {...attributes}
           ref={ref}
-          readOnly={props.context.pending}
-          inputMode={props.numeric ? 'decimal' : undefined}
+          readonly={props.context.pending}
+          inputmode={props.numeric ? 'decimal' : undefined}
           onInput={(event) => props.context.setDraft(event.currentTarget.value)}
         />
       }

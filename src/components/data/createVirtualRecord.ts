@@ -15,6 +15,5 @@ export const createVirtualRecord = <T>(items: Accessor<readonly T[]>, keys: Virt
       const index = keys.indexOf(key);
       return index < 0 ? undefined : { item: items()[index] as T, index };
     },
-    undefined,
     { equals: (previous, next) => previous?.item === next?.item && previous?.index === next?.index },
   );

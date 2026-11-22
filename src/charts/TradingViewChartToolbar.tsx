@@ -37,7 +37,7 @@ export const TradingViewChartToolbar = (props: TradingViewChartToolbarProps) => 
         />
       </Show>
       <div class={styles.controls}>
-        <Button variant="ghost" size="sm" aria-pressed={props.volume} onClick={props.onVolumeToggle}>
+        <Button variant="ghost" size="sm" aria-pressed={props.volume ? 'true' : 'false'} onClick={props.onVolumeToggle}>
           {translate('velvetData.trading.volume')}
         </Button>
         <For each={props.indicators}>
@@ -45,7 +45,7 @@ export const TradingViewChartToolbar = (props: TradingViewChartToolbarProps) => 
             <Button
               variant="ghost"
               size="sm"
-              aria-pressed={props.activeIndicators.some((active) => active.id === indicator.id)}
+              aria-pressed={props.activeIndicators.some((active) => active.id === indicator.id) ? 'true' : 'false'}
               onClick={() => props.onIndicatorToggle(indicator)}
             >
               {translate('velvetData.trading.indicator', {

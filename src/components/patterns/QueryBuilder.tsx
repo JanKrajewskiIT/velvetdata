@@ -1,8 +1,9 @@
 import { SectionLabel, Text } from '@jankrajewskiit/ui/bare';
 import { createControllable, cx } from '@jankrajewskiit/ui/common';
-import { mergeProps, Show, untrack } from 'solid-js';
+import { Show, untrack } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
+import { withDefaults } from '../../withDefaults';
 import styles from './QueryBuilder.module.css';
 import { QueryGroupEditor } from './QueryGroupEditor';
 import { clearQuery, describeQuery, emptyQuery, type QueryField, type QueryGroup } from './queryModel';
@@ -33,7 +34,7 @@ export interface QueryBuilderProps {
  * For quick faceted filtering use FilterBar; QueryBuilder is for saved, precise rules.
  */
 export const QueryBuilder = (props: QueryBuilderProps) => {
-  const p = mergeProps(
+  const p = withDefaults(
     { maxDepth: 2, showSummary: false, reorderable: true } satisfies Partial<QueryBuilderProps>,
     props,
   );
@@ -45,7 +46,7 @@ export const QueryBuilder = (props: QueryBuilderProps) => {
   });
 
   return (
-    <div class={cx(styles.root, p.class)} aria-disabled={p.disabled || undefined}>
+    <div class={cx(styles.root, p.class)} aria-disabled={p.disabled ? 'true' : undefined}>
       <QueryGroupEditor
         group={query()}
         fields={p.fields}

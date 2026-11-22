@@ -32,7 +32,7 @@ export const ColumnManagerItem = (props: ColumnManagerItemProps) => {
       data-pinned={!!props.pin || undefined}
       data-dragging={props.manager.drag.dragKey() === column().key || undefined}
       data-drop={dropPosition()}
-      draggable={props.manager.model.canMove(column().key)}
+      draggable={props.manager.model.canMove(column().key) ? 'true' : 'false'}
       onDragStart={(e) => props.manager.drag.startDrag(e, column().key)}
       onDragOver={(e) => props.manager.drag.dragOverItem(e, column().key, props.pin)}
       onDragEnd={() => props.manager.drag.endDrag()}
@@ -64,7 +64,7 @@ export const ColumnManagerItem = (props: ColumnManagerItemProps) => {
         )}
         class={styles.pin}
         disabled={!props.manager.model.canPin(column().key) || atMax()}
-        aria-pressed={!!column().pin}
+        aria-pressed={column().pin ? 'true' : 'false'}
         onClick={() => props.manager.model.togglePin(column())}
       />
       <Switch

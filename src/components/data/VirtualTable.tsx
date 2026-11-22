@@ -9,9 +9,11 @@ import {
   type RowKey,
   rowValue,
 } from '@jankrajewskiit/ui/common';
-import { createMemo, createSignal, For, type JSX, mergeProps, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
+import { withDefaults } from '../../withDefaults';
 import { createVirtualKeys } from './createVirtualKeys';
 import { createVirtualRecord } from './createVirtualRecord';
 import { DEFAULT_VIEWPORT_HEIGHT, nonnegativeInteger, positiveSize } from './virtualDimensions';
@@ -50,7 +52,7 @@ const DEFAULT_OVERSCAN = 8;
 
 /** Windowed table for 10k–1M rows: only visible rows (+ overscan) are in the DOM. Fixed row height. ↑↓ PageUp/Down Home End keep the focused row in view. Footer reports the visible range. */
 export const VirtualTable = <T extends object>(props: VirtualTableProps<T>): JSX.Element => {
-  const p = mergeProps(
+  const p = withDefaults(
     {
       rowHeight: DEFAULT_ROW_HEIGHT,
       height: DEFAULT_VIEWPORT_HEIGHT,
@@ -162,7 +164,7 @@ export const VirtualTable = <T extends object>(props: VirtualTableProps<T>): JSX
         style={{ height: `${height()}px` }}
         role="rowgroup"
         aria-label={translate('velvetData.virtualTable.rowsCount', { count: count() })}
-        tabIndex={focus() < 0 ? 0 : -1}
+        tabindex={focus() < 0 ? 0 : -1}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         onKeyDown={onKey}
         onFocusIn={(event) => {
@@ -185,7 +187,7 @@ export const VirtualTable = <T extends object>(props: VirtualTableProps<T>): JSX
                   data-row-key={key}
                   role="row"
                   aria-rowindex={i() + 2}
-                  tabIndex={i() === focus() ? 0 : -1}
+                  tabindex={i() === focus() ? 0 : -1}
                   class={styles.row}
                   data-focused={i() === focus() || undefined}
                   data-interactive={!!p.onRowClick || undefined}

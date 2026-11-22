@@ -1,8 +1,10 @@
 import { Button, Heading, SearchInput, VisuallyHidden } from '@jankrajewskiit/ui/bare';
 import { cx } from '@jankrajewskiit/ui/common';
-import { createSignal, For, type JSX, mergeProps, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
 
 import { useTranslate } from '../../i18n/useTranslate';
+import { withDefaults } from '../../withDefaults';
 import styles from './ColumnManager.module.css';
 import type { ColumnManagerController } from './columnManagerController';
 import { ColumnManagerFooter } from './ColumnManagerFooter';
@@ -22,7 +24,7 @@ const SEARCH_MIN_COLUMNS = 8;
  * Usually inside a Popover opened from a "Columns" button in the Table toolbar. Feed Table with `applyColumns(columns, state)`.
  */
 export const ColumnManager = (props: ColumnManagerProps): JSX.Element => {
-  const p = mergeProps({ pinRight: false } satisfies Partial<ColumnManagerProps>, props);
+  const p = withDefaults({ pinRight: false } satisfies Partial<ColumnManagerProps>, props);
   const translate = useTranslate();
   const title = () => p.title ?? translate('velvetData.columnManager.title');
   const [message, setMessage] = createSignal('');

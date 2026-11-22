@@ -1,13 +1,14 @@
-import { type Accessor, createEffect, onCleanup, onMount, untrack } from 'solid-js';
+import { type Accessor, createEffect, onCleanup } from 'solid-js';
 
 import type { QueryField } from '../patterns/queryModel';
 import { parseGridView, serializeGridView } from './gridViewCodec';
 import type { GridViewState } from './gridViewTypes';
+import { sameGridView } from './sameGridView';
 
 interface GridPersistenceOptions {
   key: Accessor<string | undefined>;
   view: Accessor<GridViewState>;
-  restore: (view: GridViewState) => void;
+  restore: (view: GridViewState) => GridViewState;
   onError: (error: Error) => void;
   fields: Accessor<readonly QueryField[]>;
 }
@@ -18,10 +19,9 @@ export const createGridPersistence = (options: GridPersistenceOptions): void => 
   let lastWritten: GridViewState | undefined;
   let activeKey: string | undefined;
   let initialized = false;
+  let restored: GridViewState | undefined;
   const reportError = (cause: unknown) =>
-    untrack(() =>
-      options.onError(cause instanceof Error ? cause : new Error('Grid view storage operation failed.', { cause })),
-    );
+    options.onError(cause instanceof Error ? cause : new Error('Grid view storage operation failed.', { cause }));
   const flush = () => {
     clearTimeout(timer);
     if (!pending) return;
@@ -36,15 +36,15 @@ export const createGridPersistence = (options: GridPersistenceOptions): void => 
     lastWritten = value.view;
   };
   onCleanup(flush);
-  onMount(() => {
-    createEffect(() => {
-      const key = options.key();
-      options.view();
+  createEffect(
+    () => [options.key(), options.view()] as const,
+    ([key, view]) => {
       if (!initialized || key !== activeKey) {
         flush();
         activeKey = key;
         initialized = true;
         lastWritten = undefined;
+        restored = undefined;
         if (key) {
           let saved: GridViewState | undefined;
           try {
@@ -52,17 +52,21 @@ export const createGridPersistence = (options: GridPersistenceOptions): void => 
             if (json) saved = parseGridView(json, options.fields());
           } catch (cause) {
             // Preserve invalid settings until the view changes instead of overwriting them during hydration.
-            lastWritten = untrack(options.view);
+            lastWritten = view;
             reportError(cause);
             return;
           }
           if (saved) {
-            untrack(() => options.restore(saved));
-            lastWritten = untrack(options.view);
+            restored = options.restore(saved);
+            return;
           }
         }
       }
-      const view = untrack(options.view);
+      if (restored) {
+        const saved = restored;
+        restored = undefined;
+        if (sameGridView(view, saved)) lastWritten = view;
+      }
       clearTimeout(timer);
       pending = undefined;
       if (!key || view === lastWritten) return;
@@ -75,6 +79,6 @@ export const createGridPersistence = (options: GridPersistenceOptions): void => 
       }
       pending = { key, json, view };
       timer = setTimeout(flush, 250);
-    });
-  });
+    },
+  );
 };

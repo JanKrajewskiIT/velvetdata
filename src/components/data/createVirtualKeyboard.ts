@@ -1,5 +1,6 @@
 import { clamp, createFrameFocus, createTypeahead, type RowKey } from '@jankrajewskiit/ui/common';
-import { createEffect, createSignal, type JSX, on } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal } from 'solid-js';
 
 import type { VirtualKeys } from './createVirtualKeys';
 import type { VirtualRows } from './createVirtualRows';
@@ -15,11 +16,11 @@ export const createVirtualKeyboard = <T>(
 ) => {
   const [focusedKey, setFocusedKey] = createSignal<RowKey>();
   createEffect(
-    on(
-      () => p.dataKey,
-      () => setFocusedKey(undefined),
-      { defer: true },
-    ),
+    () => p.dataKey,
+    () => {
+      setFocusedKey(undefined);
+    },
+    { defer: true },
   );
   const focus = () => {
     const key = focusedKey();
